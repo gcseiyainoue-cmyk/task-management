@@ -7,8 +7,8 @@
  * 【実務における設計思想】
  * ルーティンテンプレートの一覧表示、検索・カテゴリフィルタリング、および新規作成・編集モーダルの
  * 開閉状態やフォーム入力を一元管理するコンポーネントです。
- * Inertia.jsの `useForm` を活用してバリデーションエラーやフォームデータを効率的に扱い、
- * 親コンポーネントへイベント（store, update, toggle, delete）を安全に発火させます。
+ * TaskItem.vue や TaskControlBar.vue とトーン＆マナー（配色・角丸・フォーカスリング等）を
+ * 統一し、プロダクト全体の操作感と視覚的品質を高めています。
  */
 
 import { ref, computed } from 'vue';
@@ -19,7 +19,7 @@ import RoutineListSection from '@/Components/Tasks/RoutineListSection.vue';
 
 // --- プロパティの定義（親コンポーネントから受け取るデータ群） ---
 const props = defineProps({
-    // 登録されているルーティンテンプレートの配列（ルーティン一覧の表示や項目ごとの描画に使用）
+    // 登録されているルーティンテンプレートの配列
     routineTemplates: {
         type: Array,
         default: () => []
@@ -89,7 +89,7 @@ const submit = () => {
         emit('store', form.data());
     }
     
-    // 保存処理（イベント発火）のあとにモーダルを閉じる
+    // 保存処理のあとにモーダルを閉じる
     isModalOpen.value = false;
 };
 
@@ -109,22 +109,12 @@ const filteredRoutines = computed(() => {
  * 全角数字を半角数字に変換し、数値としてフォームに格納する
  */
 const handleIntervalInput = (event) => {
-    // IMEの変換中（漢字や全角かな・数字の入力確定前）は何もしない
     if (event.isComposing) return;
 
     let value = event.target.value;
-    
-    // 全角数字（０〜９）を半角数字（0〜9）に変換
     value = value.replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
-    
-    // 数字以外を削除
     const numericValue = value.replace(/[^0-9]/g, '');
-    
-    // フォームへ反映（空でなければ数値に変換）
     form.interval_days = numericValue === '' ? '' : Number(numericValue);
-    
-    // ※ 以前入れていた `event.target.value = ...` による強制書き換えは
-    //    IMEとの競合（文字の重複）の原因になるため削除します。
 };
 
 // 親コンポーネントからの参照（Template Ref）を許可
@@ -161,37 +151,47 @@ defineExpose({
             >
                 <div 
                     @click.stop 
-                    class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl border-t sm:border border-slate-200 max-h-[90vh] overflow-y-auto transform-gpu flex flex-col z-[101]"
+                    class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-5 shadow-2xl border-t sm:border border-slate-200/80 max-h-[90vh] overflow-y-auto transform-gpu flex flex-col z-[101]"
                 >
                     <!-- モバイル用インジケーターバー -->
                     <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden shrink-0"></div>
 
-                    <!-- モダルヘッダー -->
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 shrink-0">
-                        <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                            <span>{{ editingRoutine ? '✏️' : '✨' }}</span>
+                    <!-- モーダルヘッダー -->
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 shrink-0">
+                        <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                            <span class="p-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs">{{ editingRoutine ? '✏️' : '✨' }}</span>
                             <span>{{ editingRoutine ? 'ルーティンを編集' : '新規ルーティン作成' }}</span>
                         </h4>
-                        <button @click="isModalOpen = false" class="text-slate-400 hover:text-slate-600 font-bold text-xs p-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer">✕</button>
+                        <button 
+                            @click="isModalOpen = false" 
+                            class="text-slate-400 hover:text-slate-600 font-bold text-xs p-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+                        >
+                            ✕
+                        </button>
                     </div>
 
                     <!-- フォーム本体 -->
                     <div class="space-y-4 flex-1 overflow-y-auto pb-2">
-                        <!-- タイトル入力 -->
+                        <!-- 1. タイトル入力 -->
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">タイトル</label>
-                            <input v-model="form.title" type="text" class="w-full rounded-xl border border-slate-200 text-xs px-3.5 py-2.5 focus:outline-none focus:border-slate-900 transition shadow-2xs" placeholder="例: 毎日のタスク確認" />
-                            <div v-if="form.errors.title" class="text-xs text-rose-600 mt-1">{{ form.errors.title }}</div>
+                            <input 
+                                v-model="form.title" 
+                                type="text" 
+                                class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-xs px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" 
+                                placeholder="例: 毎日のタスク確認" 
+                            />
+                            <div v-if="form.errors.title" class="text-xs font-semibold text-rose-500 mt-1">{{ form.errors.title }}</div>
                         </div>
 
-                        <!-- カテゴリ & サブカテゴリ選択 -->
-                        <div class="grid grid-cols-2 gap-4">
+                        <!-- 2. カテゴリ & サブカテゴリ選択（スマホ/PC共通の2列グリッド） -->
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">カテゴリ</label>
                                 <select 
                                     v-model="form.category" 
                                     @change="form.sub_category = categoryTree[form.category]?.defaultSub || 'general'"
-                                    class="w-full rounded-xl border border-slate-200 text-xs px-3.5 py-2.5 focus:outline-none focus:border-slate-900 bg-white transition cursor-pointer shadow-2xs"
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-xs px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition cursor-pointer shadow-2xs truncate"
                                 >
                                     <option v-for="(val, key) in categoryTree" :key="key" :value="key">
                                         {{ val.icon }} {{ val.label }}
@@ -203,7 +203,7 @@ defineExpose({
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">サブカテゴリ</label>
                                 <select 
                                     v-model="form.sub_category" 
-                                    class="w-full rounded-xl border border-slate-200 text-xs px-3.5 py-2.5 focus:outline-none focus:border-slate-900 bg-white transition cursor-pointer shadow-2xs"
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-xs px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition cursor-pointer shadow-2xs truncate"
                                 >
                                     <option 
                                         v-for="sub in (categoryTree[form.category]?.items || [])" 
@@ -216,11 +216,14 @@ defineExpose({
                             </div>
                         </div>
 
-                        <!-- 優先度 & 頻度種別の選択 -->
-                        <div class="grid grid-cols-2 gap-4">
+                        <!-- 3. 優先度 & 頻度種別の選択（2列グリッド） -->
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">優先度</label>
-                                <select v-model="form.priority" class="w-full rounded-xl border border-slate-200 text-xs px-3.5 py-2.5 focus:outline-none focus:border-slate-900 bg-white transition cursor-pointer shadow-2xs">
+                                <select 
+                                    v-model="form.priority" 
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-xs px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition cursor-pointer shadow-2xs"
+                                >
                                     <option value="high">⚡ 高</option>
                                     <option value="medium">⚡ 中</option>
                                     <option value="low">⚡ 低</option>
@@ -229,15 +232,18 @@ defineExpose({
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">生成頻度</label>
-                                <select v-model="form.frequency_type" class="w-full rounded-xl border border-slate-200 text-xs px-3.5 py-2.5 focus:outline-none focus:border-slate-900 bg-white transition cursor-pointer shadow-2xs">
-                                    <option value="interval">日数指定(〇日ごとに生成)</option>
-                                    <option value="day_of_week">曜日指定(毎週〇曜に生成)</option>
+                                <select 
+                                    v-model="form.frequency_type" 
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-xs px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition cursor-pointer shadow-2xs truncate"
+                                >
+                                    <option value="interval">日数指定(〇日ごと)</option>
+                                    <option value="day_of_week">曜日指定(毎週〇曜)</option>
                                 </select>
                             </div>
                         </div>
 
-                        <!-- 【動的入力】日数指定（interval）を選択した場合 -->
-                        <div v-if="form.frequency_type === 'interval'" class="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5">
+                        <!-- 4.【動的入力】日数指定（interval）を選択した場合 -->
+                        <div v-if="form.frequency_type === 'interval'" class="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-1.5">
                             <label class="block text-xs font-bold text-slate-700">間隔（日数）</label>
                             <div class="flex items-center gap-2">
                                 <input 
@@ -246,36 +252,47 @@ defineExpose({
                                     inputmode="numeric"
                                     @input="handleIntervalInput"
                                     @keydown.enter.prevent
-                                    class="w-24 rounded-xl border border-slate-200 text-xs px-3.5 py-2 bg-white focus:outline-none focus:border-slate-900 transition shadow-2xs" 
+                                    class="w-24 rounded-xl border border-slate-200 bg-white text-xs px-3.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs text-center font-bold" 
                                 />
-                                <span class="text-xs text-slate-600 font-medium">日毎にタスクを生成する</span>
+                                <span class="text-xs text-slate-600 font-medium">日毎にタスクを自動生成</span>
                             </div>
-                            <div v-if="form.errors.interval_days" class="text-xs text-rose-600 mt-1">{{ form.errors.interval_days }}</div>
+                            <div v-if="form.errors.interval_days" class="text-xs font-semibold text-rose-500 mt-1">{{ form.errors.interval_days }}</div>
                         </div>
 
-                        <!-- 【動的入力】曜日毎（day_of_week）を選択した場合 -->
-                        <div v-if="form.frequency_type === 'day_of_week'" class="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5">
+                        <!-- 5.【動的入力】曜日毎（day_of_week）を選択した場合 -->
+                        <div v-if="form.frequency_type === 'day_of_week'" class="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-1.5">
                             <label class="block text-xs font-bold text-slate-700">実行する曜日</label>
-                            <select v-model.number="form.day_of_week" class="w-full rounded-xl border border-slate-200 text-xs px-3.5 py-2 bg-white focus:outline-none focus:border-slate-900 transition cursor-pointer shadow-2xs">
+                            <select 
+                                v-model.number="form.day_of_week" 
+                                class="w-full rounded-xl border border-slate-200 bg-white text-xs px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition cursor-pointer shadow-2xs font-medium"
+                            >
                                 <option :value="0">日曜日</option>
-                                :value="1"><option :value="1">月曜日</option>
+                                <option :value="1">月曜日</option>
                                 <option :value="2">火曜日</option>
                                 <option :value="3">水曜日</option>
                                 <option :value="4">木曜日</option>
                                 <option :value="5">金曜日</option>
                                 <option :value="6">土曜日</option>
                             </select>
-                            <div v-if="form.errors.day_of_week" class="text-xs text-rose-600 mt-1">{{ form.errors.day_of_week }}</div>
+                            <div v-if="form.errors.day_of_week" class="text-xs font-semibold text-rose-500 mt-1">{{ form.errors.day_of_week }}</div>
                         </div>
                     </div>
 
                     <!-- モダルフッター（アクションボタン） -->
-                    <div class="flex justify-end gap-2 pt-4 border-t border-slate-100 shrink-0">
-                        <button @click="isModalOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer active:scale-95 shadow-2xs">
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
+                        <button 
+                            @click="isModalOpen = false" 
+                            type="button" 
+                            class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 bg-slate-50 hover:bg-slate-100 transition cursor-pointer active:scale-95 shadow-2xs"
+                        >
                             キャンセル
                         </button>
-                        <button @click="submit" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md transition cursor-pointer active:scale-95">
-                            保存する
+                        <button 
+                            @click="submit" 
+                            type="button" 
+                            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer active:scale-95 shadow-xs flex items-center gap-1.5"
+                        >
+                            <span>{{ editingRoutine ? '更新する' : '保存する' }}</span>
                         </button>
                     </div>
                 </div>

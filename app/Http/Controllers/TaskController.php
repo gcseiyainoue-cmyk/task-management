@@ -15,16 +15,18 @@
  * TaskPolicy を用いた認可チェック（$this->authorize）を徹底することで、
  * 不正アクセスや他者データの漏洩を防ぐ堅牢なセキュリティを担保しています。
  */
+
 namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Services\RoutineService;
 use App\Services\SmartTaskParserService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Inertia\Response;
 
 class TaskController extends Controller
@@ -39,20 +41,20 @@ class TaskController extends Controller
     /**
      * ルーティン自動生成サービスのインスタンス
      */
-    protected RoutineService $routineService; 
+    protected RoutineService $routineService;
 
     /**
      * コンストラクタ依存性注入によるサービスの初期化
-     * 
+     *
      * @param SmartTaskParserService $parserService
      * @param RoutineService $routineService
      */
     public function __construct(
         SmartTaskParserService $parserService,
-        RoutineService $routineService 
+        RoutineService $routineService
     ) {
         $this->parserService = $parserService;
-        $this->routineService = $routineService; 
+        $this->routineService = $routineService;
     }
 
     /**
@@ -94,11 +96,11 @@ class TaskController extends Controller
             $currentFilter = $category;
         } else {
             $view = $view ?? 'today';
-            
+
             if ($view === 'today') {
                 $filteredTasksQuery->where('due_date', now()->toDateString());
             }
-            
+
             $currentFilter = $view;
         }
 
@@ -107,8 +109,8 @@ class TaskController extends Controller
         return Inertia::render('Dashboard', [
             'tasks' => $allTasks,
             'filteredTasks' => $filteredTasks,
-            'routineTemplates' => $routineTemplates, 
-            'currentCategory' => $currentFilter,    
+            'routineTemplates' => $routineTemplates,
+            'currentCategory' => $currentFilter,
             'currentView' => $view,
         ]);
     }
@@ -141,12 +143,12 @@ class TaskController extends Controller
         $taskData = [
             'title' => $parsed['title'],
             'due_date' => $validated['due_date'] ?? $parsed['due_date'],
-            'category' => isset($validated['category']) && $validated['category'] !== 'inbox' 
-                ? $validated['category'] 
+            'category' => isset($validated['category']) && $validated['category'] !== 'inbox'
+                ? $validated['category']
                 : $parsed['category'],
             'sub_category' => $validated['sub_category'] ?? $parsed['sub_category'],
-            'priority' => isset($validated['priority']) && $validated['priority'] !== 'medium' 
-                ? $validated['priority'] 
+            'priority' => isset($validated['priority']) && $validated['priority'] !== 'medium'
+                ? $validated['priority']
                 : $parsed['priority'],
             'is_completed' => false,
         ];
@@ -156,7 +158,7 @@ class TaskController extends Controller
 
         return redirect()->back()->with('new_task_ids', [$task->id]);
     }
-    
+
     /**
      * =====================================================================================
      * 【メソッド名】 storeBulk
@@ -178,7 +180,7 @@ class TaskController extends Controller
             ->filter(fn($line) => !empty($line));
 
         $newTaskIds = [];
-        
+
         $lines->each(function ($line) use (&$newTaskIds) {
             $taskData = $this->parserService->parse($line);
             // 一括作成時もログインユーザーに紐づけて安全に登録する
@@ -235,7 +237,7 @@ class TaskController extends Controller
     {
         $this->authorize('update', $task);
 
-        \DB::transaction(function () use ($task) {
+        DB::transaction(function () use ($task) {
             $routineTemplate = $task->routineTemplate;
 
             // 1. タスクの routine_template_id を null に更新して単発タスクにする
@@ -266,7 +268,7 @@ class TaskController extends Controller
         $this->authorize('delete', $task);
 
         // データベースのトランザクションを使って安全に同時削除する
-        \DB::transaction(function () use ($task) {
+        DB::transaction(function () use ($task) {
             // もしルーティン由来のタスクで、かつ親テンプレートを一緒に消す場合
             if ($task->routine_template_id) {
                 $routineTemplate = $task->routineTemplate;

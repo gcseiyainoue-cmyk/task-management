@@ -6,9 +6,8 @@
  * =====================================================================================
  * 【実務における設計思想】
  * 登録されているルーティンテンプレートの一覧をカード形式でリスト表示します。
- * 各テンプレートのカテゴリ、サブカテゴリ、優先度、および頻度（何日毎・曜日毎）のメタデータを
- * 定数定義から安全に解決して視覚化するほか、有効/無効の切り替え、編集、削除などの
- * 各種操作イベントを親コンポーネントへ安全に伝播させます。
+ * 枠線は他の要素と揃えた通常の細さにしつつ、フォントの太さ（font-extrabold）や
+ * シャープなモノトーンコントラスト（text-slate-950）によって、太い枠線に頼らず自然な存在感と強調を両立させています。
  */
 
 import { categoryTree, priorityConfig } from '@/Constants/task';
@@ -60,7 +59,6 @@ const getPriorityMeta = (priority) => {
  * 頻度タイプに応じた表示用メタ情報（ラベル、アイコン）を取得する関数
  */
 const getFrequencyMeta = (routine) => {
-    // 古いデータなどで frequency_type が空欄（null）の場合は interval として扱う
     const type = routine.frequency_type || 'interval';
 
     if (type === 'day_of_week') {
@@ -75,127 +73,138 @@ const getFrequencyMeta = (routine) => {
 </script>
 
 <template>
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-6 shadow-xs">
-        <!-- ヘッダー領域（タイトルと全件数バッジ） -->
-        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-xs">
+        <!-- ─── ヘッダー領域（タイトルと全件数バッジ） ─── -->
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <span class="p-1 rounded-lg bg-indigo-50 text-indigo-600">🔄</span> 
+                <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="p-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs sm:text-sm">🔄</span> 
                     <span>ルーティンテンプレート管理</span>
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">定期的に自動生成されるタスクのテンプレートを管理します。</p>
             </div>
-            <span class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
+            <span class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200/60 shrink-0">
                 全 {{ totalCount }} 件
             </span>
         </div>
 
-        <!-- 該当データが空の場合の表示 -->
-        <div v-if="routineTemplates.length === 0" class="text-center py-12 text-slate-400 text-xs">
+        <!-- ─── 該当データが空の場合の表示 ─── -->
+        <div v-if="routineTemplates.length === 0" class="text-center py-12 text-slate-400 text-xs font-medium">
             条件に一致するルーティンテンプレートはありません。
         </div>
 
-        <!-- ルーティンテンプレート一覧 -->
+        <!-- ─── ルーティンテンプレート一覧 ─── -->
         <div v-else class="space-y-3">
             <div 
                 v-for="routine in routineTemplates" 
                 :key="routine.id" 
-                class="group relative rounded-2xl p-4 sm:p-4.5 transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] border flex flex-col gap-3 sm:gap-0 sm:flex-row sm:items-center sm:justify-between overflow-hidden transform-gpu bg-white border-slate-200/80 hover:shadow-md"
+                :class="[
+                    'group relative rounded-xl p-3.5 sm:p-4 transition-all duration-200 border flex flex-col gap-3 overflow-hidden transform-gpu',
+                    routine.is_active 
+                        ? 'bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-2xs' 
+                        : 'bg-slate-50/60 border-slate-200/60 opacity-75 hover:opacity-100'
+                ]"
             >
-                <!-- ─── メインコンテンツ領域（左側：タイトル・ステータス・カテゴリ） ─── -->
-                <div class="flex items-center gap-3 min-w-0 flex-1 w-full">
-                    <div class="min-w-0 flex-1 space-y-1">
-                        <!-- タイトル ＆ ルーティン有効/停止ステータスバッジ -->
-                        <div class="flex items-center gap-2 flex-wrap min-w-0">
-                            <span class="text-xs sm:text-sm font-bold leading-normal tracking-tight text-slate-900 py-0.5 break-words min-w-0">
-                                {{ routine.title }}
-                            </span>
-
-                            <!-- 有効 / 停止中バッジ -->
-                            <span 
-                                :class="[
-                                    'flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border',
-                                    routine.is_active 
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                                        : 'bg-slate-100 text-slate-500 border-slate-200'
-                                ]"
-                            >
-                                {{ routine.is_active ? '✨ 有効' : '⏸ 停止中' }}
-                            </span>
-                        </div>
-
-                        <!-- カテゴリ & サブカテゴリバッジ -->
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <div 
-                                :class="[
-                                    'inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-xl border shadow-2xs whitespace-nowrap shrink-0',
-                                    getCategoryMeta(routine.category).badgeClass || categoryTree.inbox.badgeClass
-                                ]"
-                            >
-                                <span>{{ getCategoryMeta(routine.category).icon || '📥' }}</span>
-                                <span class="text-slate-700">{{ getCategoryMeta(routine.category).label || '未分類' }}</span>
-                                <span class="text-slate-300 font-light">/</span>
-                                <span>{{ getSubCategoryMeta(routine.category, routine.sub_category).icon }}</span>
-                                <span class="text-slate-600">{{ getSubCategoryMeta(routine.category, routine.sub_category).label }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ─── メタデータ領域（右側：優先度・頻度・各種アクションボタン） ─── -->
-                <div class="flex items-center justify-between sm:justify-end gap-1.5 pt-2 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0 w-full sm:w-auto">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <!-- 優先度表示バッジ -->
-                        <div 
+                <!-- ─── 1. 上段エリア: ステータスバッジ + タスク名 + 削除ボタン ─── -->
+                <div class="flex items-center justify-between gap-2.5 min-w-0 w-full">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <!-- 有効 / 停止中バッジ -->
+                        <span 
                             :class="[
-                                'px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-2xs border text-[11px] font-bold whitespace-nowrap shrink-0',
-                                getPriorityMeta(routine.priority)?.badgeClass || priorityConfig.medium.badgeClass
-                            ]"
-                        >
-                            <span>⚡</span>
-                            <span>{{ getPriorityMeta(routine.priority)?.label }}</span>
-                        </div>
-
-                        <!-- 頻度表示バッジ（何日毎 / 曜日毎） -->
-                        <div class="px-2.5 py-1 rounded-xl bg-indigo-50/80 text-indigo-700 border border-indigo-200/80 flex items-center gap-1 shadow-2xs text-[11px] font-bold whitespace-nowrap shrink-0">
-                            <span>{{ getFrequencyMeta(routine).icon }}</span>
-                            <span>{{ getFrequencyMeta(routine).label }}</span>
-                        </div>
-
-                        <!-- 停止 / 有効化切り替えボタン -->
-                        <button 
-                            @click.stop="$emit('toggle', routine)"
-                            :class="[
-                                'px-2.5 py-1 rounded-xl transition cursor-pointer flex items-center gap-1 active:scale-95 shadow-2xs border text-[11px] font-bold whitespace-nowrap shrink-0',
+                                'shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap',
                                 routine.is_active 
-                                    ? 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' 
-                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                                    : 'bg-slate-100 text-slate-500 border-slate-200'
                             ]"
                         >
-                            <span>{{ routine.is_active ? '⏸' : '▶' }}</span>
-                            <span>{{ routine.is_active ? '停止' : '有効化' }}</span>
-                        </button>
+                            {{ routine.is_active ? '✨ 有効' : '⏸ 停止中' }}
+                        </span>
 
-                        <!-- 編集ボタン -->
-                        <button 
-                            @click.stop="$emit('edit', routine)"
-                            class="px-2.5 py-1 rounded-xl bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer flex items-center gap-1 active:scale-95 shadow-2xs text-[11px] font-bold whitespace-nowrap shrink-0"
-                        >
-                            <span>✏️</span>
-                            <span>編集</span>
-                        </button>
+                        <!-- タスク名 -->
+                        <span class="text-xs sm:text-sm font-bold leading-snug tracking-tight text-slate-800 break-words min-w-0 flex-1">
+                            {{ routine.title }}
+                        </span>
                     </div>
 
-                    <!-- 削除ボタン（ホバー時にのみ表示） -->
+                    <!-- 右上固定の削除ボタン -->
                     <button 
                         @click.stop="$emit('delete', routine.id)"
-                        class="text-slate-300 hover:text-rose-600 sm:opacity-0 sm:group-hover:opacity-100 transition p-1.5 cursor-pointer rounded-xl hover:bg-rose-50 shrink-0 ml-auto sm:ml-0"
+                        class="text-slate-300 hover:text-rose-500 sm:opacity-0 sm:group-hover:opacity-100 transition p-1 cursor-pointer rounded hover:bg-slate-100 shrink-0"
                         title="ルーティンを削除"
                     >
-                        ✕
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- ─── 2. 下段エリア: グリッドデザイン ─── -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-medium text-slate-600 w-full">
+                    <!-- 1. カテゴリ/サブカテゴリ -->
+                    <div 
+                        :class="[
+                            'h-7 min-w-0 w-full inline-flex items-center justify-center gap-1 px-2 rounded-lg transition border col-span-2 sm:col-span-1',
+                            getCategoryMeta(routine.category).badgeClass || 'bg-slate-100 text-slate-700 border-slate-200/50'
+                        ]"
+                    >
+                        <span class="shrink-0">{{ getCategoryMeta(routine.category).icon || '📂' }}</span>
+                        <span class="font-medium whitespace-nowrap overflow-x-auto no-scrollbar">
+                            {{ getCategoryMeta(routine.category).label || '未分類' }}<span class="text-slate-300 mx-0.5">/</span>{{ getSubCategoryMeta(routine.category, routine.sub_category).label }}
+                        </span>
+                    </div>
+
+                    <!-- 2. 優先度バッジ -->
+                    <div 
+                        :class="[
+                            'h-7 min-w-0 w-full inline-flex items-center justify-center gap-1 px-2 rounded-lg transition border whitespace-nowrap col-span-1',
+                            getPriorityMeta(routine.priority)?.badgeClass || priorityConfig.medium.badgeClass
+                        ]"
+                    >
+                        <span class="shrink-0">⚡</span>
+                        <span class="font-semibold">{{ getPriorityMeta(routine.priority)?.label }}</span>
+                    </div>
+
+                    <!-- 3. 生成頻度バッジ -->
+                    <div class="h-7 min-w-0 w-full inline-flex items-center justify-center gap-1 px-2 rounded-lg bg-indigo-50/70 text-indigo-700 border border-indigo-200/80 transition whitespace-nowrap font-semibold col-span-1">
+                        <span class="shrink-0">{{ getFrequencyMeta(routine).icon }}</span>
+                        <span>{{ getFrequencyMeta(routine).label }}</span>
+                    </div>
+
+                    <!-- 4. 停止 / 有効化 切り替えボタン（通常の細い枠線＋フォントの太さと高コントラストで自然に強調） -->
+                    <button 
+                        @click.stop="$emit('toggle', routine)"
+                        :class="[
+                            'h-7 min-w-0 w-full inline-flex items-center justify-center gap-1 px-2 rounded-lg transition cursor-pointer border whitespace-nowrap font-extrabold col-span-1 active:scale-95 shadow-2xs',
+                            routine.is_active 
+                                ? 'bg-white text-slate-950 border-slate-400 hover:bg-slate-50' 
+                                : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                        ]"
+                    >
+                        <span class="shrink-0">{{ routine.is_active ? '⏸' : '▶' }}</span>
+                        <span>{{ routine.is_active ? '一時停止' : '有効化' }}</span>
+                    </button>
+
+                    <!-- 5. 編集ボタン（通常の細い枠線＋高コントラストのモノトーンで視認性を確保） -->
+                    <button 
+                        @click.stop="$emit('edit', routine)"
+                        class="h-7 min-w-0 w-full inline-flex items-center justify-center gap-1 px-2 rounded-lg bg-white text-slate-950 border border-slate-400 hover:bg-slate-50 transition cursor-pointer font-extrabold whitespace-nowrap col-span-1 active:scale-95 shadow-2xs"
+                    >
+                        <span class="shrink-0">✏️</span>
+                        <span>編集</span>
                     </button>
                 </div>
             </div>
         </div>
     </div>
 </template>
+
+<style scoped>
+/* スクロールバー非表示用クラス */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+</style>
