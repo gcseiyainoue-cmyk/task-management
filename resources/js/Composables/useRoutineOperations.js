@@ -56,7 +56,7 @@ export function useRoutineOperations(showToast) {
      * @param {Object} routine - 操作対象のルーティンオブジェクト（現在の `is_active` 状態を含む）
      */
     const toggleRoutine = (routine) => {
-        router.put(route('routines.toggle', routine.id), {
+        router.patch(route('routines.toggle', routine.id), {
             is_active: !routine.is_active // 現在の状態を反転させてサーバーに送信
         }, {
             preserveScroll: true, // リクエスト前後で現在のスクロール位置を保持
@@ -96,13 +96,14 @@ export function useRoutineOperations(showToast) {
      * @param {Object} task - ルーティン化のベースとなる対象の通常タスクオブジェクト
      */
     const convertTaskToRoutine = (task) => {
-        // タスクの情報を流用してルーティンを新規作成（デフォルト頻度はデイリーに設定）
+        // タスクの情報を流用してルーティンを新規作成（デフォルト頻度は1日ごとに設定）
         router.post(route('routines.store'), {
             title: task.title,
             category: task.category,
             sub_category: task.sub_category,
             priority: task.priority,
-            frequency_type: 'daily',
+            frequency_type: 'interval',
+            interval_days: 1,
         }, {
             preserveScroll: true, // リクエスト前後で現在のスクロール位置を保持
             onSuccess: () => {

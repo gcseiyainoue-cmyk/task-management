@@ -13,7 +13,7 @@ import { ref, computed } from 'vue';
 import { useForm, router, Head } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { categoryTree } from '@/Constants/task';
-import RoutineSidebar from '@/Components/Routines/RoutineSidebar.vue';
+// import RoutineSidebar from '@/Components/Routines/RoutineSidebar.vue';
 import TaskFormModal from '@/Components/Tasks/TaskFormModal.vue';
 
 /**
@@ -162,11 +162,11 @@ const filteredRoutines = computed(() => {
     <AuthenticatedLayout>
         <div class="flex h-full min-h-screen bg-slate-50">
             
-            <RoutineSidebar 
+            <!-- <RoutineSidebar 
                 :routines="allRoutines"
                 :currentFrequency="currentFrequency"
                 :currentCategory="currentCategory"
-            />
+            /> -->
 
             <main class="flex-1 flex flex-col min-w-0 overflow-y-auto pb-20 md:pb-6">
                 <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
