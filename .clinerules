@@ -1,0 +1,8 @@
+# プロジェクト前提
+- Stack: Laravel (Sail), Breeze, Inertia.js, Vue, Tailwind CSS, Vite, MySQL
+- コマンド・テスト実行時は必ず `./vendor/bin/sail` を使うこと。
+- 指示された1機能以外のファイルは勝手に変更しないこと。
+- 完了後に確認すべきURLやコマンドを簡潔に提示すること。
+## データベース操作の安全ルール
+- `migrate:fresh`, `migrate:reset`, `db:wipe`, `sail down -v` など、データベースやテーブルを初期化するコマンドは絶対に実行しないこと。
+- マイグレーションの変更が必要な場合は、新しいマイグレーションファイルを追加して `migrate` を実行すること。
